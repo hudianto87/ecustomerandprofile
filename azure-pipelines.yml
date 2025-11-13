@@ -1,0 +1,106 @@
+#trigger:
+#...
+#- main
+trigger:
+  - master
+
+  #tags:
+  #  include:
+  #  - xdev-datamaster-service*
+  #  exclude:
+  #  - City-Service*
+  #  - Subdistrict-Service*
+
+pool:
+    vmImage: 'ubuntu-latest'
+
+variables:
+  IMAGE_REGISTRY_CONNECTION: '7affe7e7-85c2-4c18-83eb-8606f255bb0c'
+  IMAGE_REPOSITORY: 'e-customer-profile-service'
+  TAG: '$(Build.BuildId)'
+
+stages:
+- stage: RunTest
+  jobs:
+  - job: GoUnitTest
+    steps:
+
+    - task: Cache@2
+      inputs:
+        key: 'go2 | "$(Agent.OS)" | go.mod'
+        restoreKeys: | 
+          go2 | "$(Agent.OS)"
+        path: '/home/vsts/.cache/go-build'
+      displayName: Cache GO package
+    - task: Go@0
+      displayName: 'Go mod download'
+      inputs:
+        command: 'mod'
+        arguments: 'download'  
+
+    - script: |
+        go get github.com/t-yuki/gocover-cobertura
+        go test -tags skipCi ./... -coverprofile=coverage.out -json > report.json
+        test_exit_code=$?
+        echo ---------------------------------------------
+        echo TestExitCode = $test_exit_code
+        echo ---------------------------------------------
+        echo Converting Go test results to JUnit format...
+        echo ---------------------------------------------
+        echo BuildReason = $(Build.Reason)
+        echo ---------------------------------------------  
+        go install github.com/jstemmer/go-junit-report/v2@latest
+        export PATH=$(go env GOPATH)/bin:$PATH
+        go-junit-report -in report.json -out report.xml
+        echo "---------------------------------------------"
+        echo "##vso[task.setvariable variable=testExitCode]$test_exit_code"
+      displayName: 'Go Test'
+
+    - task: PublishTestResults@2
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: 'report.xml'
+        testRunTitle: 'Go Unit Tests'
+        mergeTestResults: true
+      displayName: 'Publish Go Test Results'
+
+    - script: |
+        echo "Converting Go coverage to Cobertura format..."
+        go install github.com/t-yuki/gocover-cobertura@latest
+        export PATH=$(go env GOPATH)/bin:$PATH
+        gocover-cobertura < coverage.out > coverage.xml
+      displayName: 'Convert Go Coverage to Cobertura'
+
+    - task: PublishCodeCoverageResults@2
+      inputs:
+        summaryFileLocation: '$(System.DefaultWorkingDirectory)/coverage.xml'
+      displayName: 'Publish Go Code Coverage Results'
+
+    - script: |
+        echo "Exit code from tests: $(testExitCode)"
+        if [ "$(testExitCode)" -ne 0 ]; then
+          echo "Unit tests failed. Failing the build."
+          exit 1
+        else
+          echo "Unit tests passed."
+        fi
+      displayName: 'Check test results and fail build if necessary'
+
+- stage: BuildApp
+  condition: and(succeeded(), not(eq(variables['Build.Reason'], 'PullRequest')))
+  jobs: 
+  - job: BuildPushImage
+    steps:
+    - task: CmdLine@2
+      inputs:
+        script: 'pwd && ls -ltrha'
+    - task: Docker@2
+      inputs:
+        containerRegistry: '$(IMAGE_REGISTRY_CONNECTION)'
+        repository: '$(IMAGE_REPOSITORY)'
+        command: 'buildAndPush'
+        Dockerfile: 'Dockerfile'
+        tags: |
+          $(TAG)
+          latest
+          $(Build.BuildNumber)

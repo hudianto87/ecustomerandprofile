@@ -1,0 +1,41 @@
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: e-customerandprofile-service-configmap
+  namespace: default
+data:
+  API_PREFIX: "ecustomerandprofile/api"
+  PORT: "3002"
+  SERVICE_NAME: "E-CustomerAndProfile-Service"
+  MODULE_NAME: "CustomerAndProfile"
+  ENVIRONTMENT: "Development"
+  TENANT_CODE: "cimb"
+  HEADER_USERNAME_VALUE: "system"
+  HEADER_ROLE_VALUE: "system-role"
+  CUSTOMER_SERVICE_ROOT_URL: "http://customer-service-svc:3005/customerserv/api"
+  PORTOFOLIO_SERVICE_ROOT_URL: "http://cust-portfolio-svc/customerportfoliosvc/api"
+  EXTERNAL_LOG_SERVICE_ROOT_URL: "http://e-log-service-svc:3002/api"
+  PRODUCT_SERVICE_V2_ROOT_URL: "http://product-service-svc:3004/productserv/api/v2"
+  ORDER_SERVICE_ROOT_URL: "http://cpm-order-svc-v2:80/api/v3"
+  CORE_BANK_SERVICE_ROOT_URL: "http://corebank-svc:8080/corebankserv/api/v2"
+  DATA_MASTER_SERVICE_ROOT_URL: "http://datamaster-svc:3001/datamasterserv/api"
+  MARKETING_SERVICE_ROOT_URL: "http://marketing-service-svc:3006/marketingserv/api"
+  ACCOUNT_REGISTER_SERVICE_ROOT_URL: "http://middleware-api-service-svc:8080/api"
+  URL_CUSTOMERSERV_API: "http://customer-service-svc:3005/customerserv/api"
+  URL_MARKETINGSERV_API: "http://marketing-service-svc:3006/marketingserv/api"
+  URL_COREBANKSERV_API: "http://corebank-svc:8080/corebankserv/api/v2"
+  URL_MASTERSERV_API: "http://datamaster-svc:3001/datamasterserv/api"
+  URL_AUDITLOGSERV_API: "http://localhost:3002/api"
+  CODE_SALES: "009"
+  HEADER_USER_NAME: "X-Sso-Username"
+  HEADER_REAL_IP: "X-Real-Ip"
+  SYNC_BANK_ACCOUNT: "1"
+  REDIS_ADDR: tools-redis-c-redis-cluster:6379
+  REDIS_DB: "0"
+  REDIS_TTL: "60"
+  KAFKA_SASL_MECHANISMS: PLAIN
+  KAFKA_SECURITY_PROTOCOL: PLAINTEXT
+  KAFKA_TOPIC: praisindo.wms.datamaster.json
+  KAFKA_URL: tools-kafka:9092
+  ENABLE_CORE_BANK_INTEGRATION: false
+  SOURCE_SYSTEM_ID: "echannel"
